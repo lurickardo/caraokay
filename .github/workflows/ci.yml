@@ -1,0 +1,55 @@
+name: CI
+
+# Prova que o "clone + um comando" funciona nos dois sistemas: setup (baixa yt-dlp/ffmpeg se faltar),
+# lint, testes, build e o servidor respondendo. Sem e2e: iframe do YouTube + mic falso não rodam aqui.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+
+      - name: Setup (o mesmo que make / start.cmd faz antes de subir)
+        run: bun scripts/run.ts setup
+
+      - name: Ferramentas visíveis aos testes
+        run: |
+          echo "$PWD/tools/bin" >> "$GITHUB_PATH"
+          export PATH="$PWD/tools/bin:$PATH"
+          yt-dlp --version
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+
+      - run: bun run lint
+      - run: bun run test
+      - run: bun run build
+
+      - name: Servidor responde
+        run: |
+          PORT=3001 bun server/index.ts > server.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf http://localhost:3001/api/songs > /dev/null && curl -sf http://localhost:3001/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat server.log
+          exit 1

@@ -1,0 +1,51 @@
+{
+  "name": "caraokay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "server": "bun --watch server/index.ts",
+    "build": "vite build",
+    "start": "bun scripts/run.ts start",
+    "test": "bun test tests",
+    "e2e": "bun x playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome ci . && tsc --noEmit",
+    "format": "biome check --write .",
+    "setup": "bun scripts/run.ts setup",
+    "gerador": "bun scripts/run.ts gerador"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "canvas-confetti": "^1.9",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "demucs-web": "^1.0.2",
+    "lucide-react": "^0.469.0",
+    "motion": "^11.15.0",
+    "onnxruntime-web": "^1.31.1",
+    "pitchy": "^4.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "react-youtube": "^10",
+    "tailwind-merge": "^2.6",
+    "zod": "^3.24.1",
+    "zustand": "^5"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.11",
+    "@playwright/test": "^1.65.1",
+    "@types/bun": "^1.4.5",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.7.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.5"
+  }
+}

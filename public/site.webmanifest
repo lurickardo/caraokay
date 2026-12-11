@@ -1,0 +1,20 @@
+{
+  "name": "caraOkay",
+  "short_name": "caraOkay",
+  "description": "Karaokê com nota de verdade: o vídeo toca, o microfone ouve, sua voz vira nota de 0 a 10.000.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141110",
+  "theme_color": "#141110",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

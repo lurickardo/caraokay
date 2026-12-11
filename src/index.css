@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens: ver DESIGN.md. Retorno de palco: grafite quente, papel, um acento âmbar (luz de palco). */
+:root {
+  --bg: 24 12% 7%;
+  --surface: 24 9% 11%;
+  --raise: 24 8% 15%;
+  --line: 24 7% 22%;
+  --fg: 36 33% 94%;
+  --muted: 30 9% 64%;
+  --spot: 36 100% 58%;
+  --hit: 150 60% 50%;
+  --gel: 340 88% 66%;
+  --miss: 8 78% 62%;
+  /* Cor de cantor/time: só identifica quem (duelo, dueto, passa o mic). Nunca estado de nota. */
+  --p1: 205 85% 64%;
+  --p2: 85 62% 56%;
+  --p3: 285 55% 74%;
+  --p4: 45 20% 78%;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-fg antialiased;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  @apply outline-none ring-2 ring-spot ring-offset-2 ring-offset-bg;
+}
+
+::selection {
+  background: hsl(var(--spot) / 0.35);
+}
+
+/* Loading (DESIGN.md § Loading): só transform/opacity. Indeterminado = trecho que corre na barra;
+   skeleton = respiração de opacidade. Sob reduced-motion param no estado final (regra abaixo). */
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes skeleton {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Reduz movimento globalmente; `!important` vence durações inline/utilitárias. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: override global de acessibilidade. */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: override global de acessibilidade. */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: override global de acessibilidade. */
+    transition-duration: 0.01ms !important;
+  }
+}
