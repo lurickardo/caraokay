@@ -28,7 +28,7 @@ const stripAllowed = (src: string) => {
 const FILES = walk(ROOT)
   .filter((f) => /\.(tsx?|css)$/.test(f))
   .map((f) => ({
-    path: relative(ROOT, f),
+    path: relative(ROOT, f).replaceAll('\\', '/'), // Windows usa \\
     code: stripAllowed(readFileSync(f, 'utf8'))
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
       .replace(/\/\*[\s\S]*?\*\//g, '')
