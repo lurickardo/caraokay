@@ -61,7 +61,9 @@ async function fromZip(url: string, names: string[], label: string) {
   try {
     const zip = join(dir, 'pkg.zip');
     await download(url, zip, label);
-    sh(['tar', '-xf', zip, '-C', dir]);
+    // No Windows, `tar` do PATH pode ser o GNU tar do Git (lê "D:" como host e não abre zip).
+    const tar = WIN ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+    sh([tar, '-xf', 'pkg.zip'], dir);
     const files = readdirSync(dir, { recursive: true }) as string[];
     for (const name of names) {
       const found = files.find((f) => basename(f) === exe(name));
