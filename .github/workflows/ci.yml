@@ -82,7 +82,9 @@ jobs:
       - name: Baixar e extrair o ZIP deste commit
         run: |
           curl -fsSL -o app.zip "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip"
-          mkdir app && cd app && unzip -q ../app.zip # tar do Git Bash não lê zip
+          # Como o app (server/tools.ts): no Windows, o tar do System32; o do Git Bash não lê zip.
+          TAR=tar; [ "$RUNNER_OS" = Windows ] && TAR=/c/Windows/System32/tar.exe
+          mkdir app && cd app && "$TAR" -xf ../app.zip
           echo "APP=$PWD/$(ls)" >> "$GITHUB_ENV"
 
       - name: ZIP traz a versão (export-subst)
