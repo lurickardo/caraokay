@@ -2,24 +2,51 @@
 
 Karaokê de fim de ano no navegador. Escolha o modo (solo, duelo, dueto, passa o mic), quem canta, digite a música e aperte Enter para pôr na fila. A voz original é tirada da música no próprio navegador; o medidor mostra a afinação nota a nota, a letra acende no tempo da música e no fim sai a nota (0–10000), o gráfico da performance, o ranking e os prêmios da noite.
 
-## Para quem não é de TI (Windows)
+## Baixar e rodar (Windows e macOS, sem saber programar)
 
-1. Baixe o caraOkay: **https://github.com/lurickardo/caraokay/archive/refs/heads/main.zip**
-2. Na pasta Downloads, clique com o botão direito no `caraokay-main.zip` → **Extrair tudo** → Extrair.
-   (Dentro do OneDrive funciona, mas fica lento: prefira uma pasta fora dele, ex.: `C:\caraOkay`.)
-3. Abra a pasta extraída e dê dois cliques em **`start.cmd`**.
-   - Se aparecer "O Windows protegeu o computador": **Mais informações → Executar assim mesmo**.
-   - Uma janela preta abre e instala tudo sozinha (na 1ª vez leva alguns minutos, com porcentagem).
-4. O Chrome (ou o Edge) abre no caraOkay. Na 1ª vez ele pede a conta do **USDB**, o acervo de
-   músicas: a própria tela explica como criar (grátis, uns 3 minutos). Quando pedir o microfone:
-   **Permitir**.
-5. Pronto. Da próxima vez, abra pelo atalho **caraOkay** que apareceu na Área de Trabalho.
+Baixe aqui: **https://github.com/lurickardo/caraokay/releases/latest/download/caraOkay.zip**
 
-- **Não feche a janela preta** durante a festa: fechar = desligar o caraOkay.
-- **Atualiza sozinho**: toda vez que abre, confere se há versão nova no GitHub e instala (ranking,
-  músicas e conta ficam). Sem internet, abre a versão que já tem.
-- Clicou no atalho com ele já aberto: só abre o navegador de novo.
-- No Mac é igual, com `start.command` (1ª vez: botão direito → Abrir, por causa do Gatekeeper).
+Precisa de: Windows 10/11 ou macOS 12+, Chrome ou Edge atualizado, internet e um microfone (o do
+notebook serve). Na 1ª vez baixa uns 500 MB e leva alguns minutos; depois abre em segundos.
+
+### Windows
+
+1. Na pasta **Downloads**, clique com o botão direito em `caraOkay.zip` → **Extrair tudo** →
+   **Extrair**. (Não abra direto de dentro do zip: não funciona.) Dentro do OneDrive funciona, mas
+   fica lento: se puder, mova a pasta para fora dele, ex.: `C:\caraOkay`.
+2. Abra a pasta `caraOkay` e dê dois cliques em **`start.cmd`**.
+   - "O Windows protegeu o computador" → **Mais informações** → **Executar assim mesmo**.
+   - Uma janela preta abre e instala tudo sozinha, com porcentagem.
+3. O Chrome (ou o Edge) abre no caraOkay. Siga o passo 1 de **Na 1ª vez, nos dois** abaixo.
+4. Da próxima vez, abra pelo atalho **caraOkay** que aparece na Área de Trabalho.
+
+### macOS
+
+1. Dê dois cliques em `caraOkay.zip` em **Downloads** (o Safari às vezes já extrai sozinho): sai
+   a pasta `caraOkay`. Se quiser, arraste a pasta para **Documentos**.
+2. Dentro dela, dê dois cliques em **`start.command`**.
+   - Na 1ª vez o Mac recusa ("não foi possível verificar…"): clique em **OK**, abra **Ajustes do
+     Sistema → Privacidade e Segurança**, role até o fim e clique em **Abrir Mesmo Assim** perto de
+     `start.command` (pede a senha do Mac). Dê dois cliques em `start.command` de novo → **Abrir**.
+   - O Terminal abre e instala tudo sozinho, com porcentagem.
+3. O navegador padrão abre no caraOkay. Prefira o Chrome: se abriu outro, copie o endereço
+   `http://localhost:3001` para o Chrome. Siga o passo 1 abaixo.
+4. Da próxima vez, dois cliques em `start.command` de novo (sem aviso).
+
+### Na 1ª vez, nos dois
+
+1. O caraOkay pede a conta do **USDB**, o acervo de músicas: a própria tela explica como criar
+   (grátis, uns 3 minutos). Sem ela o app não abre.
+2. Quando o navegador pedir o microfone: **Permitir**.
+
+### Durante a festa
+
+- **Não feche a janela preta** (Windows) **ou o Terminal** (Mac): fechar = desligar o caraOkay.
+- **Atualiza sozinho**: toda vez que abre, confere se há versão nova e instala (ranking, músicas e
+  conta ficam). Sem internet, abre a versão que já tem. Não precisa baixar o zip de novo.
+- Abriu de novo com ele já aberto: só abre o navegador.
+- Separar a voz usa a placa de vídeo pelo Chrome/Edge (WebGPU): computador muito antigo pode não
+  conseguir.
 
 ## Rodar (quem programa)
 
@@ -53,6 +80,11 @@ Outros comandos: `make dev` / `start.cmd dev` (front em :5173 + API em :3001 com
 `make setup` / `start.cmd setup` (só instala), `make gerador` / `start.cmd gerador` (adianta a
 instalação do gerador, ver _Adicionar músicas_). Flags do `start`: `--no-update`, `--no-open`.
 Toda a lógica está em `scripts/run.ts`; `make`, `start.cmd` e `start.command` só garantem o Bun.
+
+Release (o link de download acima): `git archive --format=zip -o caraOkay.zip HEAD` (sem pasta de
+topo: "Extrair tudo" e o Arquivador do Mac já criam `caraOkay/`; `export-subst` grava o sha em
+`scripts/version.txt`) e `gh release create vX.Y.Z caraOkay.zip`. O link `latest/download` nunca
+muda e não precisa de release nova a cada correção: a instalação se atualiza pelo `main`.
 
 Não faz: não instala o Chrome, não roda online, não tem assinatura de código (SmartScreen e
 Gatekeeper avisam na 1ª vez). O servidor escuta só **neste computador** (`127.0.0.1`: sem pop-up
