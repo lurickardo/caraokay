@@ -1,8 +1,16 @@
 @echo off
-rem caraOkay no Windows: duplo clique ou ".\start.cmd" (start.cmd dev | setup | gerador).
-rem Instala o Bun se faltar; o resto (yt-dlp, ffmpeg, build) fica em scripts\run.ts.
+rem caraOkay no Windows: duplo clique (ou ".\start.cmd dev | setup | gerador" no terminal).
+rem Instala o Bun se faltar; o resto (atualizar, yt-dlp, ffmpeg, build, atalho) fica em scripts\run.ts.
 setlocal
 cd /d "%~dp0"
+if not exist "scripts\run.ts" (
+  echo.
+  echo  Extraia o ZIP primeiro: clique com o botao direito no arquivo .zip, "Extrair tudo",
+  echo  e de dois cliques no start.cmd que fica dentro da pasta extraida.
+  echo.
+  pause
+  exit /b 1
+)
 set "BUN=bun"
 where bun >nul 2>&1
 if errorlevel 1 (

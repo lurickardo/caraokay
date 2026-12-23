@@ -1,15 +1,28 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseHeaders } from '../src/lib/ultrastar';
 import type { CatalogEntry, ImportStage } from './catalog';
 import { decodeTxt, readySong } from './songfile';
 
-// USDB (usdb.animux.de): maior base UltraStar, só .txt, exige conta grátis. Credenciais em
-// `.env` (USDB_USER / USDB_PASS); sem elas a fonte some sem erro. Endpoints e regex da lista
-// seguem o usdb_syncer (github.com/bohning/usdb_syncer). Base sem licença formal: uso pessoal.
+// USDB (usdb.animux.de): maior base UltraStar, só .txt, exige conta grátis. Login digitado na
+// tela inicial (obrigatório, `saveUsdbLogin` → data/usdb.json) ou `.env` (USDB_USER / USDB_PASS,
+// ganha do arquivo). Endpoints e regex da lista seguem o usdb_syncer
+// (github.com/bohning/usdb_syncer). Base sem licença formal: uso pessoal.
 
 const base = () => process.env.USDB_BASE_URL ?? 'https://usdb.animux.de/';
 export const usdbEnabled = () => !!(process.env.USDB_USER && process.env.USDB_PASS);
+const loginFile = () =>
+  process.env.USDB_LOGIN_FILE ?? join(import.meta.dir, '..', 'data', 'usdb.json');
+if (!usdbEnabled()) {
+  try {
+    const { user, pass } = JSON.parse(readFileSync(loginFile(), 'utf8'));
+    process.env.USDB_USER = user;
+    process.env.USDB_PASS = pass;
+  } catch {} // sem arquivo: a tela inicial pede o login
+}
+
+/** Usuário ou senha recusados (≠ USDB fora do ar). */
+export class UsdbLoginError extends Error {}
 
 let cookie: string | null = null;
 let loggingIn: Promise<void> | null = null; // buscas paralelas dividem o mesmo login
@@ -28,7 +41,7 @@ async function login(): Promise<void> {
   });
   const html = await res.text();
   if (/Login or Password invalid/i.test(html)) {
-    throw new Error('USDB recusou o login; confira USDB_USER e USDB_PASS no .env');
+    throw new UsdbLoginError('o USDB não aceitou esse usuário e senha');
   }
   cookie = res.headers
     .getSetCookie()
@@ -56,7 +69,34 @@ async function page(query: string, form: Record<string, string> | null, timeoutM
     if (!/not logged in/i.test(html)) return html;
     cookie = null;
   }
-  throw new Error('USDB não manteve o login');
+  throw new UsdbLoginError('o USDB não manteve o login');
+}
+
+/**
+ * Confere o login no USDB (entra e abre uma busca) e só então guarda em data/usdb.json. Falhou →
+ * volta o login anterior. `UsdbLoginError` = usuário/senha errados; outro erro = rede/USDB fora.
+ */
+export async function saveUsdbLogin(user: string, pass: string) {
+  const before = [process.env.USDB_USER, process.env.USDB_PASS] as const;
+  process.env.USDB_USER = user;
+  process.env.USDB_PASS = pass;
+  cookie = null;
+  try {
+    await page('link=list', { interpret: 'caraokay-teste-de-login' });
+  } catch (e) {
+    // `process.env.X = undefined` grava a palavra "undefined": apagar.
+    for (const [key, value] of [
+      ['USDB_USER', before[0]],
+      ['USDB_PASS', before[1]],
+    ] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    cookie = null;
+    throw e;
+  }
+  mkdirSync(dirname(loginFile()), { recursive: true });
+  writeFileSync(loginFile(), JSON.stringify({ user, pass }));
 }
 
 const ENTITIES: Record<string, string> = {
@@ -153,7 +193,7 @@ export async function importUsdb(
   if (!n) throw new Error('id do USDB inválido');
   const path = join(songsDir, `${id}.txt`);
   if (existsSync(path)) return path;
-  if (!usdbEnabled()) throw new Error('USDB desligado: ponha USDB_USER e USDB_PASS no .env');
+  if (!usdbEnabled()) throw new Error('USDB sem login: entre com sua conta na tela inicial');
   onStage('download');
   const html = await page(`link=gettxt&id=${n}`, { wd: '1' }, 15_000);
   const area = /<textarea[^>]*>([\s\S]*?)<\/textarea>/i.exec(html)?.[1];

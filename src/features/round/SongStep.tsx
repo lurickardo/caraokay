@@ -23,6 +23,9 @@ import { cn } from '@/lib/cn';
 import { youtubeId } from '@/lib/ultrastar';
 import { useAsync } from '@/lib/useAsync';
 
+/** Tecla do atalho "cantar agora" como está no teclado desta máquina. */
+const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
+
 type Opening = {
   id: string;
   title: string;
@@ -138,7 +141,7 @@ const jobHit = (o: Opening) => resumedHit(o.id, o.title);
 
 /**
  * Passo 3 da rodada: achar a música e decidir **Cantar agora** ou **+ Fila** (dois botões em
- * cada linha; no teclado, Enter põe na fila e ⌘/Ctrl + Enter canta agora — sempre igual).
+ * cada linha; no teclado, Enter põe na fila e ⌘ (Mac) / Ctrl + Enter canta agora — sempre igual).
  * Baixa do catálogo/USDB, gera de um link do YouTube ou recebe um .txt quando preciso.
  */
 export function SongStep({ onPick }: { onPick: (song: PickedSong, now: boolean) => void }) {
@@ -335,7 +338,7 @@ export function SongStep({ onPick }: { onPick: (song: PickedSong, now: boolean) 
                   : data?.source === 'none'
                     ? 'Catálogo online indisponível: buscando só no aparelho.'
                     : data
-                      ? `${data.total.toLocaleString('pt-BR')} músicas. Nome, artista, número ou link do YouTube. Enter põe na fila, ⌘ ou Ctrl + Enter canta agora.`
+                      ? `${data.total.toLocaleString('pt-BR')} músicas. Nome, artista, número ou link do YouTube. Enter põe na fila, ${MOD} + Enter canta agora.`
                       : 'Abrindo catálogo…')}
       </p>
 

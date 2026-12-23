@@ -6,6 +6,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Manual: prova a instalação do gerador (uv + Python 3.12 + bibliotecas, ~1,3 GB) sem git/Python.
+  workflow_dispatch:
+    inputs:
+      gerador:
+        description: Instalar o gerador também
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -53,3 +60,50 @@ jobs:
           done
           cat server.log
           exit 1
+
+  # O caminho de quem não é de TI: baixar o ZIP do GitHub (sem git), extrair e abrir.
+  zip:
+    name: zip ${{ matrix.os }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90 # 60 só no gerador manual
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+
+      - name: Baixar e extrair o ZIP deste commit
+        run: |
+          curl -fsSL -o app.zip "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip"
+          mkdir app && cd app && tar -xf ../app.zip
+          echo "APP=$PWD/$(ls)" >> "$GITHUB_ENV"
+
+      - name: ZIP traz a versão (export-subst)
+        run: test "$(tr -d '[:space:]' < "$APP/scripts/version.txt")" = "${{ github.sha }}"
+
+      - name: Abrir como o atalho faz
+        run: |
+          cd "$APP"
+          PORT=3002 bun scripts/run.ts start --no-open --no-update > start.log 2>&1 &
+          for _ in $(seq 1 150); do
+            curl -sf http://127.0.0.1:3002/api/songs > /dev/null && curl -sf http://127.0.0.1:3002/ > /dev/null && exit 0
+            sleep 2
+          done
+          cat start.log
+          exit 1
+
+      - name: Gerador instala sem git nem Python
+        if: github.event_name == 'workflow_dispatch' && inputs.gerador
+        timeout-minutes: 60
+        run: |
+          cd "$APP"
+          bun scripts/run.ts gerador
+          if [ "$RUNNER_OS" = Windows ]; then PY=tools/UltraSinger/.venv/Scripts/python.exe; else PY=tools/UltraSinger/.venv/bin/python; fi
+          "$PY" server/lyrics_align.py --selftest

@@ -34,6 +34,9 @@ export interface CatalogResponse {
 export type ImportStage = 'download' | 'fallback' | 'validate' | 'save' | 'done';
 /** Etapas do gerador (UltraSinger), na ordem em que acontecem. */
 export type GenerateStage =
+  | 'setup-uv'
+  | 'setup-code'
+  | 'setup-deps'
   | 'download'
   | 'lyrics'
   | 'separate'
@@ -166,8 +169,17 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface UsdbLogin {
+  configured: boolean;
+  user: string | null;
+}
+
 export const api = {
   songs: () => req<SongSummary[]>('/api/songs'),
+  usdbLogin: () => req<UsdbLogin>('/api/usdb/login'),
+  /** Confere no USDB e só grava se ele aceitar (erro diz se foi senha ou internet). */
+  saveUsdbLogin: (user: string, pass: string) =>
+    req<UsdbLogin>('/api/usdb/login', { method: 'POST', body: JSON.stringify({ user, pass }) }),
   catalog: (q: string, signal?: AbortSignal) =>
     req<CatalogResponse>(`/api/catalog?q=${encodeURIComponent(q)}`, { signal }),
   importSong: (id: string, title: string, onStage: (stage: ImportStage, p?: number) => void) =>

@@ -6,9 +6,12 @@ import { Busy, Skeleton } from '@/components/ui/loading';
 import { QueuePanel } from '@/features/queue/QueuePanel';
 import { RosterPage } from '@/features/roster/RosterPage';
 import { RoundPage } from '@/features/round/RoundPage';
+import { UsdbSetup } from '@/features/setup/UsdbSetup';
 import { StartPage } from '@/features/start/StartPage';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { EASE } from '@/lib/motion';
+import { useAsync } from '@/lib/useAsync';
 
 // Telas fora do caminho da rodada (canto, resultado, ranking, ajustes) vêm em pacote à parte:
 // o notebook da festa abre mais rápido. Enquanto o pacote chega, `PageSkeleton`.
@@ -66,6 +69,27 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
       </main>
     );
   }
+}
+
+/** Sem conta do USDB o app não abre: a tela de passos vem antes de tudo (só na 1ª vez). */
+function UsdbGate({ children }: { children: ReactNode }) {
+  const { data, error, loading, reload } = useAsync(api.usdbLogin, []);
+  if (error) {
+    return (
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 pt-10">
+        <h1 className="text-hero font-extrabold [font-stretch:80%]">O caraOkay não respondeu</h1>
+        <p role="alert" className="text-lg text-muted">
+          Confira se a janela preta do caraOkay continua aberta e tente de novo.
+        </p>
+        <div>
+          <Button onClick={reload}>Tentar de novo</Button>
+        </div>
+      </main>
+    );
+  }
+  if (loading && !data) return <PageSkeleton />;
+  if (!data?.configured) return <UsdbSetup onDone={reload} />;
+  return children;
 }
 
 function NotFound() {
@@ -145,26 +169,28 @@ function Shell() {
 export function App() {
   return (
     <Guard>
-      <Routes>
-        <Route element={<Shell />}>
-          <Route index element={<StartPage />} />
-          <Route path="turma" element={<RosterPage />} />
-          <Route path="rodada" element={<RoundPage />} />
-          <Route
-            path="fila"
-            element={
-              <main className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
-                <QueuePanel />
-              </main>
-            }
-          />
-          <Route path="ranking" element={<RankingPage />} />
-          <Route path="ajustes" element={<SettingsPage />} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-        <Route path="cantar/:id" element={later(<SingPage />)} />
-        <Route path="resultado" element={later(<ResultPage />)} />
-      </Routes>
+      <UsdbGate>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route index element={<StartPage />} />
+            <Route path="turma" element={<RosterPage />} />
+            <Route path="rodada" element={<RoundPage />} />
+            <Route
+              path="fila"
+              element={
+                <main className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
+                  <QueuePanel />
+                </main>
+              }
+            />
+            <Route path="ranking" element={<RankingPage />} />
+            <Route path="ajustes" element={<SettingsPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+          <Route path="cantar/:id" element={later(<SingPage />)} />
+          <Route path="resultado" element={later(<ResultPage />)} />
+        </Routes>
+      </UsdbGate>
     </Guard>
   );
 }

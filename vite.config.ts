@@ -7,5 +7,5 @@ export default defineConfig({
   // Worker da separação importa o ONNX Runtime (ESM com import dinâmico).
   worker: { format: 'es' },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  server: { port: 5173, proxy: { '/api': 'http://localhost:3001' } },
+  server: { port: 5173, proxy: { '/api': 'http://127.0.0.1:3001' } },
 });

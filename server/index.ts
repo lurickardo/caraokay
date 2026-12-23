@@ -13,7 +13,8 @@ import {
 import { type CatalogEntry, importSong, loadCatalog, normalize, searchCatalog } from './catalog';
 import { generateSong, LyricsReview } from './generate';
 import { decodeTxt, readySong, songMeta } from './songfile';
-import { importUsdb, searchUsdb, usdbEnabled } from './usdb';
+import { ULTRASINGER_DIR } from './ultrasinger';
+import { importUsdb, saveUsdbLogin, searchUsdb, UsdbLoginError, usdbEnabled } from './usdb';
 
 // API local da festa: catálogo (songs/*.txt), ajuste de sync por música e ranking em SQLite.
 // Em `bun start` também serve o build (dist/). Roda só no notebook: sem auth, de propósito.
@@ -25,7 +26,6 @@ const CATALOG_CACHE = process.env.CATALOG_CACHE ?? join(ROOT, 'data', 'catalog.j
 const STEMS_DIR = process.env.STEMS_DIR ?? join(ROOT, 'data', 'stems');
 const AUDIO_DIR = process.env.AUDIO_DIR ?? join(ROOT, 'data', 'audio');
 const MODEL_PATH = process.env.MODEL_PATH ?? join(ROOT, 'data', 'models', 'htdemucs.onnx');
-const ULTRASINGER_DIR = process.env.ULTRASINGER_DIR ?? join(ROOT, 'tools', 'UltraSinger');
 
 /** Noite da festa: começa ao meio-dia e vai até o meio-dia seguinte (Réveillon não zera à 0h). */
 const NIGHT = `date(created_at, '-12 hours')`;
@@ -151,6 +151,10 @@ async function videoInfo(id: string) {
   return { videoId: id, title, author: author_name };
 }
 const MAX_TXT = 1024 * 1024;
+const UsdbLogin = z.object({
+  user: z.string().trim().min(1).max(64),
+  pass: z.string().min(1).max(128),
+});
 const GenerateBody = z.object({
   lyrics: z.string().max(20_000).optional(),
   mode: z.enum(['auto', 'force', 'whisper']).optional(),
@@ -322,6 +326,9 @@ export function createServer(db = openDb(), port = Number(process.env.PORT ?? 30
 
   return Bun.serve({
     port,
+    // Só este computador: escutar na rede faz o Windows abrir o pop-up do firewall na 1ª vez.
+    // `HOST=0.0.0.0` libera para outros aparelhos (sem login: só em rede de confiança).
+    hostname: process.env.HOST ?? '127.0.0.1',
     // Padrão do Bun é 10 s: um download lento do catálogo tinha a conexão cortada no meio
     // (navegador via "Failed to fetch" enquanto o servidor terminava o download sozinho).
     idleTimeout: 120,
@@ -389,6 +396,23 @@ export function createServer(db = openDb(), port = Number(process.env.PORT ?? 30
           } catch (e) {
             return bad(`USDB indisponível: ${(e as Error).message}`, 502);
           }
+        },
+      },
+
+      '/api/usdb/login': {
+        // Login obrigatório antes de usar o app (tela inicial). Só grava se o USDB aceitar.
+        GET: () =>
+          Response.json({ configured: usdbEnabled(), user: process.env.USDB_USER ?? null }),
+        POST: async (req) => {
+          const body = UsdbLogin.safeParse(await req.json().catch(() => null));
+          if (!body.success) return bad('preencha usuário e senha');
+          try {
+            await saveUsdbLogin(body.data.user, body.data.pass);
+          } catch (e) {
+            if (e instanceof UsdbLoginError) return bad(`${e.message}: confira e tente de novo`);
+            return bad('não consegui falar com o USDB; confira a internet e tente de novo', 502);
+          }
+          return Response.json({ configured: true, user: body.data.user });
         },
       },
 

@@ -44,8 +44,26 @@ const GENERATE: Track = {
     { label: 'notas', until: 1 },
   ],
 };
+// 1ª geração instala o gerador (server/ultrasinger.ts): barra própria antes da do GENERATE.
+// Downloads medidos; instalar as bibliotecas (uv) não dá medida, fica indeterminado.
+const SETUP: Track = {
+  span: {
+    'setup-uv': [0, 0.04, 'Baixando o instalador do gerador'],
+    'setup-code': [0.04, 0.12, 'Baixando o gerador (só na 1ª vez)'],
+    'setup-deps': [
+      0.12,
+      0.12,
+      'Instalando o gerador: Python e bibliotecas, ~1,3 GB, vários minutos',
+    ],
+  },
+  steps: [
+    { label: 'baixar', until: 0.12 },
+    { label: 'instalar', until: 1 },
+  ],
+};
 const IMPORT: Track = { span: SPAN, steps: STEPS };
-const trackOf = (s: DownloadState) => (s.kind === 'generate' ? GENERATE : IMPORT);
+const trackOf = (s: DownloadState) =>
+  s.kind !== 'generate' ? IMPORT : s.stage.startsWith('setup-') ? SETUP : GENERATE;
 const spanOf = (s: DownloadState) => trackOf(s).span[s.stage] ?? [0, 0, ''];
 
 export interface DownloadState {

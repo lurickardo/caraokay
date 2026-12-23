@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { audioSeconds, eachLine, fetchOriginal } from './audio';
 import { findLyrics, type LyricsSource, pastedLyrics } from './lyrics';
 import { checkFit, decodeTxt, readySong, relineByLyrics } from './songfile';
+import { ensureUltraSinger, type SetupStage, venvPython } from './ultrasinger';
 
 // Karaokê de qualquer vídeo do YouTube com o UltraSinger (github.com/rakuri255/UltraSinger):
 // separa a voz (Demucs), acha o tempo das palavras (Whisper, local) e detecta o pitch. O áudio
@@ -12,9 +13,11 @@ import { checkFit, decodeTxt, readySong, relineByLyrics } from './songfile';
 // O TEXTO da letra vem de base de letras (server/lyrics.ts) ou colado, e é encaixado no áudio por
 // server/lyrics_align.py. Letra que não confere com o áudio para em `LyricsReview` (a pessoa
 // escolhe: colar outra, usar o reconhecimento de voz ou usar mesmo assim).
-// Roda fora do app (Python, instalado por `make gerador` / `start.cmd gerador`). Leva minutos por música.
+// Roda fora do app (Python). Instala sozinho na 1ª geração (server/ultrasinger.ts, etapas `setup-*`).
+// Leva minutos por música.
 
 export type GenerateStage =
+  | SetupStage
   | 'download'
   | 'lyrics'
   | 'separate'
@@ -77,7 +80,7 @@ const IDLE_MS = () => Number(process.env.ULTRASINGER_IDLE_MS ?? 20 * 60_000);
 
 interface Dirs {
   songsDir: string;
-  /** Instalação do UltraSinger (`make gerador` / `start.cmd gerador`). */
+  /** Instalação do UltraSinger (feita sozinha na 1ª geração, server/ultrasinger.ts). */
   toolDir: string;
   /** Áudios originais baixados (mesma pasta da separação de voz). */
   audioDir: string;
@@ -105,18 +108,11 @@ export async function generateSong(
   }
   // ULTRASINGER_BIN: executável no lugar do Python do UltraSinger (testes usam um script falso).
   const bin = process.env.ULTRASINGER_BIN;
-  const python =
-    process.platform === 'win32'
-      ? join(toolDir, '.venv', 'Scripts', 'python.exe')
-      : join(toolDir, '.venv', 'bin', 'python');
-  if (!bin && !existsSync(python)) {
-    throw new Error(
-      'o gerador não está instalado; rode make gerador (macOS) ou start.cmd gerador (Windows)',
-    );
-  }
+  const python = venvPython(toolDir);
   running.add(videoId);
   const out = mkdtempSync(join(tmpdir(), 'caraokay-gen-'));
   try {
+    if (!bin) await ensureUltraSinger(onStage, toolDir);
     onStage('download');
     const audio = await fetchOriginal(audioDir, id, videoId, (p) => onStage('download', p));
     const seconds = audioSeconds(audio);

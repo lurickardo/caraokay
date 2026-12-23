@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseSong, youtubeId } from '../src/lib/ultrastar';
 import { generateSong, LyricsReview } from '../server/generate';
+import { ultrasingerReady } from '../server/ultrasinger';
 import { decodeTxt, readySong, songMeta, withVideo } from '../server/songfile';
 
 // Fontes novas de música: USDB (servidor falso), upload e gerador (UltraSinger falso).
@@ -91,7 +92,11 @@ afterAll(() => lrclib.stop(true));
 process.env.USDB_BASE_URL = usdb.url.href;
 process.env.USDB_USER = 'lu';
 process.env.USDB_PASS = 'certa';
-const { importUsdb, searchUsdb, videoFromTags } = await import('../server/usdb');
+const LOGIN_FILE = join(mkdtempSync(join(tmpdir(), 'caraokay-usdb-login-')), 'usdb.json');
+process.env.USDB_LOGIN_FILE = LOGIN_FILE;
+const { importUsdb, saveUsdbLogin, searchUsdb, UsdbLoginError, videoFromTags } = await import(
+  '../server/usdb'
+);
 afterAll(() => usdb.stop(true));
 
 test('youtubeId reconhece formatos de link', () => {
@@ -116,6 +121,14 @@ test('decodeTxt aceita latin-1 e withVideo troca vídeo e tira VIDEOGAP', () => 
   );
   expect(out).toBe('#TITLE:X\n#BPM:1\n#VIDEO:v=WsRiktf0YP4\n: 0 1 0 a\nE');
   expect(() => readySong('#TITLE:X\n#BPM:300\nE', 'WsRiktf0YP4')).toThrow('não tem notas');
+});
+
+test('USDB: login da tela só é guardado se o site aceitar', async () => {
+  await expect(saveUsdbLogin('lu', 'errada')).rejects.toBeInstanceOf(UsdbLoginError);
+  expect(existsSync(LOGIN_FILE)).toBe(false);
+  expect(process.env.USDB_PASS).toBe('certa'); // o login anterior continua valendo
+  await saveUsdbLogin('lu', 'certa');
+  expect(JSON.parse(readFileSync(LOGIN_FILE, 'utf8'))).toEqual({ user: 'lu', pass: 'certa' });
 });
 
 test('USDB: vídeo do a= antes do v=', () => {
@@ -259,7 +272,17 @@ posixTest('gerador: etapas reais em ordem, salva .txt com o vídeo; erro traz a 
   expect(existsSync(join(dir, 'gen-cache', 'yt-fffffffffff'))).toBe(false);
   delete process.env.ULTRASINGER_BIN;
   delete process.env.AUDIO_FIXTURE;
-  await expect(generateSong('mMo8DvW9DP8', dirs, null)).rejects.toThrow('make gerador');
+  // Sem gerador instalado: instala sozinho na 1ª geração (código já presente, uv falso sem rede).
+  const toolDir = mkdtempSync(join(tmpdir(), 'caraokay-us-'));
+  await Bun.write(join(toolDir, 'pyproject.toml'), '');
+  process.env.UV_BIN = join(import.meta.dir, 'fixtures', 'fake-uv.ts');
+  const setup: string[] = [];
+  await expect(
+    generateSong('mMo8DvW9DP8', { ...dirs, toolDir }, null, (s) => setup.push(s)),
+  ).rejects.toThrow('instalação do gerador falhou: error: Failed to fetch: sem rede');
+  expect(setup).toEqual(['setup-deps']);
+  expect(ultrasingerReady(toolDir)).toBe(false);
+  delete process.env.UV_BIN;
 });
 
 test('songMeta separa artista e título do vídeo', () => {

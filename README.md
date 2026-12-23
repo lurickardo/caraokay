@@ -2,34 +2,61 @@
 
 Karaokê de fim de ano no navegador. Escolha o modo (solo, duelo, dueto, passa o mic), quem canta, digite a música e aperte Enter para pôr na fila. A voz original é tirada da música no próprio navegador; o medidor mostra a afinação nota a nota, a letra acende no tempo da música e no fim sai a nota (0–10000), o gráfico da performance, o ranking e os prêmios da noite.
 
-## Rodar
+## Para quem não é de TI (Windows)
+
+1. Baixe o caraOkay: **https://github.com/lurickardo/caraokay/archive/refs/heads/main.zip**
+2. Na pasta Downloads, clique com o botão direito no `caraokay-main.zip` → **Extrair tudo** → Extrair.
+   (Dentro do OneDrive funciona, mas fica lento: prefira uma pasta fora dele, ex.: `C:\caraOkay`.)
+3. Abra a pasta extraída e dê dois cliques em **`start.cmd`**.
+   - Se aparecer "O Windows protegeu o computador": **Mais informações → Executar assim mesmo**.
+   - Uma janela preta abre e instala tudo sozinha (na 1ª vez leva alguns minutos, com porcentagem).
+4. O Chrome (ou o Edge) abre no caraOkay. Na 1ª vez ele pede a conta do **USDB**, o acervo de
+   músicas: a própria tela explica como criar (grátis, uns 3 minutos). Quando pedir o microfone:
+   **Permitir**.
+5. Pronto. Da próxima vez, abra pelo atalho **caraOkay** que apareceu na Área de Trabalho.
+
+- **Não feche a janela preta** durante a festa: fechar = desligar o caraOkay.
+- **Atualiza sozinho**: toda vez que abre, confere se há versão nova no GitHub e instala (ranking,
+  músicas e conta ficam). Sem internet, abre a versão que já tem.
+- Clicou no atalho com ele já aberto: só abre o navegador de novo.
+- No Mac é igual, com `start.command` (1ª vez: botão direito → Abrir, por causa do Gatekeeper).
+
+## Rodar (quem programa)
 
 Roda **no seu computador** (macOS ou Windows), não na nuvem: o servidor precisa de yt-dlp, ffmpeg e
 disco local, e nenhum host grátis aguenta isso.
 
 ```bash
 git clone https://github.com/lurickardo/caraokay && cd caraokay
-make          # macOS (e Linux)
+make          # macOS (e Linux); ou duplo clique em start.command
 start.cmd     # Windows: duplo clique no arquivo, ou .\start.cmd no terminal
 ```
 
 Esse comando faz tudo e pode ser repetido a cada festa:
 
 1. instala o [Bun](https://bun.sh) se faltar (`~/.bun`);
-2. instala as dependências do app;
-3. usa `yt-dlp`, `ffmpeg` e `ffprobe` do sistema se existirem; senão baixa os três para `tools/bin/`
+2. **instalação por ZIP** (sem `.git`): baixa a versão nova do GitHub se houver (`scripts/update.ts`;
+   a versão instalada fica em `scripts/version.txt`, preenchido pelo próprio ZIP via `export-subst`).
+   Troca as pastas de código, mescla `songs/` e nunca toca `data/`, `tools/`, `node_modules/` e `.env`.
+   Clone com git nunca é atualizado sozinho;
+3. instala as dependências do app;
+4. usa `yt-dlp`, `ffmpeg` e `ffprobe` do sistema se existirem; senão baixa os três para `tools/bin/`
    (~170 MB no Mac, ~200 MB no Windows, com porcentagem no terminal). O yt-dlp baixado se atualiza
    1× por semana: versão velha leva 403 do YouTube;
-4. faz o build, sobe em **http://localhost:3001** e abre o navegador. `Ctrl+C` encerra.
+5. no Windows, na 1ª vez: tira a marca "baixado da internet" do `start.cmd` e cria o atalho
+   **caraOkay** na Área de Trabalho (marca em `tools/.atalho`: apagou o atalho, ele não volta);
+6. faz o build, sobe em **http://localhost:3001** e abre o Chrome (no Windows: Chrome se instalado,
+   senão Edge). `Ctrl+C` encerra. Já estava no ar: só abre o navegador.
 
-Precisa ter: `git`, Chrome ou Edge atualizado (WebGPU separa a voz) e internet (vídeos do YouTube).
+Precisa ter: Chrome ou Edge atualizado (WebGPU separa a voz) e internet (vídeos do YouTube).
 Outros comandos: `make dev` / `start.cmd dev` (front em :5173 + API em :3001 com reload),
-`make setup` / `start.cmd setup` (só instala), `make gerador` / `start.cmd gerador` (ver
-_Adicionar músicas_). Toda a lógica está em `scripts/run.ts`; `make` e `start.cmd` só garantem o Bun.
+`make setup` / `start.cmd setup` (só instala), `make gerador` / `start.cmd gerador` (adianta a
+instalação do gerador, ver _Adicionar músicas_). Flags do `start`: `--no-update`, `--no-open`.
+Toda a lógica está em `scripts/run.ts`; `make`, `start.cmd` e `start.command` só garantem o Bun.
 
-Não faz: não instala o Chrome, não roda online, não abre para a internet (sem login: é para a rede
-da festa). No Windows o SmartScreen pode perguntar antes do primeiro `start.cmd`: "Mais informações →
-Executar assim mesmo".
+Não faz: não instala o Chrome, não roda online, não tem assinatura de código (SmartScreen e
+Gatekeeper avisam na 1ª vez). O servidor escuta só **neste computador** (`127.0.0.1`: sem pop-up
+do firewall do Windows); `HOST=0.0.0.0` abre para a rede, sem login, então só em rede de confiança.
 
 ## Trilha sem voz (obrigatória)
 
@@ -112,15 +139,20 @@ Baixar áudio do YouTube contraria os termos dele: uso pessoal, na festa.
 
 Tudo pela busca da tela inicial. As fontes são comunitárias, sem licença formal: **uso pessoal**.
 
-| Fonte                                                                                                              | Como                                                        | O que precisa                                                                             |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [AllKaraoke](https://github.com/Asvarox/allkaraoke) (~7,7 mil, só 90 em português)                                 | Digite o nome; Enter baixa e põe na fila                    | nada                                                                                      |
-| [USDB](https://usdb.animux.de) (a maior base UltraStar)                                                            | Os resultados entram no fim da lista com a marca “USDB”     | conta grátis no site; copie `.env.example` para `.env` e preencha `USDB_USER`/`USDB_PASS` |
-| Qualquer vídeo do YouTube (ex.: MC Teteu)                                                                          | **Cole o link na busca** e aperte Enter: o karaokê é gerado | `make gerador` / `start.cmd gerador` uma vez (~1,3 GB + modelos; roda na CPU)¹            |
-| `.txt` de outro site ([UltraStar ES](https://ultrastar-es.org), [ultrastar.club](https://www.ultrastar.club) etc.) | Cole o link do vídeo na busca e use **Enviar .txt**         | o arquivo baixado no navegador                                                            |
+| Fonte                                                                                                              | Como                                                        | O que precisa                                                                         |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [AllKaraoke](https://github.com/Asvarox/allkaraoke) (~7,7 mil, só 90 em português)                                 | Digite o nome; Enter baixa e põe na fila                    | nada                                                                                  |
+| [USDB](https://usdb.animux.de) (a maior base UltraStar)                                                            | Os resultados entram no fim da lista com a marca “USDB”     | conta grátis, pedida na 1ª abertura (tela explica); trocar em Ajustes → Conta do USDB |
+| Qualquer vídeo do YouTube (ex.: MC Teteu)                                                                          | **Cole o link na busca** e aperte Enter: o karaokê é gerado | nada: na 1ª geração o gerador se instala (~1,3 GB + modelos; roda na CPU)¹            |
+| `.txt` de outro site ([UltraStar ES](https://ultrastar-es.org), [ultrastar.club](https://www.ultrastar.club) etc.) | Cole o link do vídeo na busca e use **Enviar .txt**         | o arquivo baixado no navegador                                                        |
 
-¹ No Windows o gerador precisa do Python 3.12 (`winget install Python.Python.3.12`); o instalador do UltraSinger termina pedindo uma tecla.
+¹ Instalação sem git, sem Python e sem admin (`server/ultrasinger.ts`): baixa o [uv](https://github.com/astral-sh/uv) para `tools/bin`, o UltraSinger por ZIP **fixado no commit testado** (o `lyrics_align.py` mexe em funções internas dele) e o `uv sync` baixa o Python 3.12 e as bibliotecas. Na linha da música aparece "Instalando o gerador" (downloads com %, bibliotecas sem medida). `make gerador` / `start.cmd gerador` faz o mesmo pelo terminal.
 
+- **Conta do USDB é obrigatória**: sem ela o app não abre; a 1ª tela diz por que, como criar e
+  onde digitar. O login só é guardado depois que o USDB aceita (`data/usdb.json`, texto puro, só
+  neste computador; `USDB_USER`/`USDB_PASS` no `.env` ganham do arquivo). Senha errada → aviso;
+  USDB fora do ar → aviso para tentar de novo. **Não faz**: criar a conta pela pessoa, nem deixar
+  pular a tela (se o USDB estiver fora do ar na 1ª abertura, o app espera ele voltar).
 - **USDB**: o vídeo vem da própria partitura (`#VIDEO` com `a=`/`v=`, o áudio que o autor sincronizou) ou do primeiro YouTube nos comentários. Sem nenhum dos dois, o import avisa para usar o envio de `.txt`.
 - **Gerar do YouTube** usa o [UltraSinger](https://github.com/rakuri255/UltraSinger) no notebook: separa a voz, mede as notas e acha o tempo de cada palavra com Whisper (local). O **texto** da letra não vem do Whisper (ele troca palavras): vem do [LRCLIB](https://lrclib.net) (base aberta, sem chave; busca por artista/título do vídeo e duração) ou, se não achar, do lyrics.ovh. Antes de usar, a letra é **conferida com o áudio** (quanto dela aparece, em ordem, no que o Whisper ouviu). Bateu (≥ 45 %, `LYRICS_MIN_MATCH`): a letra real é encaixada no áudio por alinhamento forçado (WhisperX/wav2vec2) e as frases da tela seguem as linhas da letra. Não achou ou não bateu: a linha mostra **Conferir a letra** com três saídas: colar a letra (copiada do Letras.mus.br ou de outro site; também é conferida), usar o reconhecimento de voz (o jeito antigo, com erros) ou, para letra colada, usar mesmo assim. A segunda rodada reaproveita voz separada e Whisper (cache em `data/gen-cache/`, apagado quando a música fica pronta). Músicas geradas antes têm o botão **Refazer letra** (o arquivo antigo só é trocado quando o novo fica pronto). Antes de salvar, a partitura é conferida (tem notas, em ordem, dentro do áudio). Leva minutos por música; a barra mostra as etapas reais (áudio, letra, voz, encaixe, notas) e só anda com o que foi medido. Até 2 gerações por vez (`ULTRASINGER_MAX`). `ULTRASINGER_WHISPER=medium` no `.env` acelera, com tempo das palavras um pouco pior. A primeira geração baixa os modelos (~4 GB). Se o gerador ficar 20 min sem progresso, ele é encerrado e a linha mostra o erro (Enter tenta de novo).
   - **Não faz**: buscar no Letras.mus.br/Vagalume sozinho (bloqueiam acesso de servidor); cantar backing vocal (trechos entre parênteses da letra saem); garantir o tempo exato em melisma ou rap muito rápido (texto certo, tempo aproximado); conferir letra em idioma sem espaço entre palavras (japonês, chinês: cai sempre na conferência).

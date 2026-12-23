@@ -1,10 +1,13 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Bar, Spinner } from '@/components/ui/loading';
+import { Bar, Busy, Skeleton, Spinner } from '@/components/ui/loading';
 import { CLICKS_MS, type FrameSink, measureLatency } from '@/features/audio/calibrate';
 import { useMics } from '@/features/audio/useMic';
+import { UsdbLoginForm } from '@/features/setup/UsdbSetup';
 import { noteName } from '@/features/sing/highway';
+import { api } from '@/lib/api';
+import { useAsync } from '@/lib/useAsync';
 import {
   LATENCY_FALLBACK,
   latencyKey,
@@ -299,6 +302,42 @@ export function SettingsPage() {
           </label>
         </div>
       </section>
+
+      <UsdbSection />
     </main>
+  );
+}
+
+/** Trocar a conta do USDB (a 1ª vez é pedida antes de abrir o app, `UsdbGate`). */
+function UsdbSection() {
+  const { data, error, loading, reload } = useAsync(api.usdbLogin, []);
+  return (
+    <section className="grid gap-4 border-t border-line pt-6 md:grid-cols-[14rem_1fr]">
+      <div>
+        <h2 className="text-xl font-extrabold [font-stretch:85%]">Conta do USDB</h2>
+        <p className="mt-2 text-[13px] text-muted">
+          Acervo grande de músicas na busca. A senha nova só é guardada se o USDB aceitar.
+        </p>
+      </div>
+      <div className="flex flex-col gap-4">
+        {error ? (
+          <p role="alert" className="text-[15px] text-miss">
+            Não deu para ler a conta.{' '}
+            <button type="button" className="font-semibold underline" onClick={reload}>
+              Tentar de novo
+            </button>
+          </p>
+        ) : loading && !data ? (
+          <Busy label="Lendo a conta do USDB…">
+            <Skeleton className="h-6 w-56 rounded-ctl" />
+          </Busy>
+        ) : (
+          <p className="text-[15px]">
+            Entrando como <strong className="font-semibold">{data?.user}</strong>.
+          </p>
+        )}
+        <UsdbLoginForm onSaved={reload} submitLabel="Trocar conta" />
+      </div>
+    </section>
   );
 }

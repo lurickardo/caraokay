@@ -74,7 +74,7 @@ export default defineConfig({
   projects: [
     {
       name: 'afinado',
-      testMatch: /(sing|download|meter|party|ranking|game|loading|lyrics)\.e2e\.ts/,
+      testMatch: /(sing|download|meter|party|ranking|game|loading|lyrics|usdb)\.e2e\.ts/,
       use: { launchOptions: fakeMic(440) },
     },
     { name: 'desafinado', testMatch: /off-key\.e2e\.ts/, use: { launchOptions: fakeMic(523.25) } },
@@ -93,7 +93,7 @@ export default defineConfig({
     },
     {
       command: 'bun run build && bun server/index.ts',
-      url: 'http://localhost:3100/api/songs',
+      url: 'http://127.0.0.1:3100/api/songs',
       env: {
         PORT: '3100',
         SONGS_DIR: E2E_SONGS,
@@ -105,6 +105,11 @@ export default defineConfig({
         MODEL_PATH: join(tmpdir(), 'caraokay-e2e-sem-modelo.onnx'),
         DB_PATH: ':memory:',
         CATALOG_BASE_URL: 'http://127.0.0.1:3901',
+        // Login do USDB já feito (o portão da 1ª vez tem e2e próprio em usdb.e2e.ts).
+        USDB_BASE_URL: 'http://127.0.0.1:3901/usdb/',
+        USDB_USER: 'e2e',
+        USDB_PASS: 'certa',
+        USDB_LOGIN_FILE: join(tmpdir(), `caraokay-e2e-usdb-${Date.now()}.json`),
         CATALOG_CACHE: join(tmpdir(), `caraokay-e2e-catalog-${Date.now()}.json`),
       },
       reuseExistingServer: false,
