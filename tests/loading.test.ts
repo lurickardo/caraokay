@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test';
-import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ytdlpProgress } from '../server/audio';
@@ -55,26 +55,8 @@ test('jobProgress é monotônico pelas etapas do job', () => {
   expect(ps.at(-1)).toBe(1);
 });
 
-// Script #!/bin/sh: não roda no Windows (lá o CI cobre o resto).
-const posixTest = test.skipIf(process.platform === 'win32');
-
-posixTest('fetchOriginal repassa o progresso real do yt-dlp', async () => {
-  const bin = join(dir, 'fake-ytdlp.sh');
-  await Bun.write(
-    bin,
-    `#!/bin/sh
-out=""
-while [ $# -gt 0 ]; do
-  if [ "$1" = "-o" ]; then out="$2"; fi
-  shift
-done
-echo "download:25 100 NA"
-echo "download:100 100 NA"
-touch "$(echo "$out" | sed 's/%(ext)s/m4a/')"
-`,
-  );
-  chmodSync(bin, 0o755);
-  process.env.YTDLP_BIN = bin;
+test('fetchOriginal repassa o progresso real do yt-dlp', async () => {
+  process.env.YTDLP_BIN = join(import.meta.dir, 'fixtures', 'fake-ytdlp.ts');
   const { fetchOriginal } = await import(`../server/audio?loading=${Date.now()}`);
   const seen: number[] = [];
   await fetchOriginal(join(dir, 'audio'), 'musica', 'xxxxxxxxxxx', (p: number) => seen.push(p));

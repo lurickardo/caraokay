@@ -163,10 +163,7 @@ test('USDB: import grava UTF-8, vídeo certo e sem VIDEOGAP', async () => {
   await expect(importUsdb('usdb-12', dir)).rejects.toThrow('não tem vídeo');
 });
 
-// Script UltraSinger falso por shebang: não roda no Windows (lá o CI cobre o resto).
-const posixTest = test.skipIf(process.platform === 'win32');
-
-posixTest('gerador: etapas reais em ordem, salva .txt com o vídeo; erro traz a causa', async () => {
+test('gerador: etapas reais em ordem, salva .txt com o vídeo; erro traz a causa', async () => {
   process.env.ULTRASINGER_BIN = join(import.meta.dir, 'fixtures', 'fake-ultrasinger.ts');
   const dir = mkdtempSync(join(tmpdir(), 'caraokay-gen-'));
   const stages: string[] = [];
@@ -283,7 +280,7 @@ posixTest('gerador: etapas reais em ordem, salva .txt com o vídeo; erro traz a 
   expect(setup).toEqual(['setup-deps']);
   expect(ultrasingerReady(toolDir)).toBe(false);
   delete process.env.UV_BIN;
-});
+}, 30_000);
 
 test('songMeta separa artista e título do vídeo', () => {
   expect(songMeta('Jingle Bell', 'MC Teteu - Topic')).toEqual({

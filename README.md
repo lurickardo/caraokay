@@ -97,7 +97,8 @@ Toda música passa por isto antes de poder ser cantada; se falhar, a música fic
 
 1. O servidor baixa só o áudio do vídeo com `yt-dlp` (`data/audio/`, apagado depois).
 2. O navegador separa a voz com o modelo HTDemucs (`demucs-web` + ONNX Runtime, WebGPU). O modelo
-   (180 MB) é baixado uma vez para `data/models/`. Num M3: ~1 min por música.
+   (180 MB) é baixado uma vez para `data/models/`. Num M3: ~1 min por música; em notebook com placa
+   integrada simples (Ryzen 5 7520U, Windows): ~5 min. Ponha as músicas na fila antes da festa.
 3. Instrumental (mistura − voz) volta ao servidor, vira AAC em `data/stems/<id>.m4a` (~5 MB).
 
 Na tela, o vídeo do YouTube fica mudo e segue a trilha; **o tempo da música vem da trilha**.
@@ -173,7 +174,7 @@ Tudo pela busca da tela inicial. As fontes são comunitárias, sem licença form
 
 | Fonte                                                                                                              | Como                                                        | O que precisa                                                                         |
 | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [AllKaraoke](https://github.com/Asvarox/allkaraoke) (~7,7 mil, só 90 em português)                                 | Digite o nome; Enter baixa e põe na fila                    | nada                                                                                  |
+| [AllKaraoke](https://github.com/Asvarox/allkaraoke) (o índice público encolheu de ~7,7 mil para 22 em 12/2026)     | Digite o nome; Enter baixa e põe na fila                    | nada                                                                                  |
 | [USDB](https://usdb.animux.de) (a maior base UltraStar)                                                            | Os resultados entram no fim da lista com a marca “USDB”     | conta grátis, pedida na 1ª abertura (tela explica); trocar em Ajustes → Conta do USDB |
 | Qualquer vídeo do YouTube (ex.: MC Teteu)                                                                          | **Cole o link na busca** e aperte Enter: o karaokê é gerado | nada: na 1ª geração o gerador se instala (~1,3 GB + modelos; roda na CPU)¹            |
 | `.txt` de outro site ([UltraStar ES](https://ultrastar-es.org), [ultrastar.club](https://www.ultrastar.club) etc.) | Cole o link do vídeo na busca e use **Enviar .txt**         | o arquivo baixado no navegador                                                        |
@@ -215,4 +216,4 @@ Celular como microfone/controle, export do ranking em CSV, apagar ranking arquiv
 
 ## Desenvolvimento
 
-`make lint` (Biome + tsc; no Windows `bun run lint`, `bun run test`, `bun run e2e`) · `make test` (lógica: parser, pontuação, modos, rodízio, prêmios, calibração, pitch, relógio, API, áudio, catálogo, anti-IA) · `make e2e` (Playwright + Chrome com mic falso tocando senoide, saída de áudio falsa e trilhas sem voz prontas em `tests/fixtures/stems`; a separação real com o modelo não roda no e2e). CI (`.github/workflows/ci.yml`) roda setup, lint, testes, build e o servidor em macOS e Windows; testes com script `#!/bin/sh`/`python3` são pulados no Windows.
+`make lint` (Biome + tsc; no Windows `bun run lint`, `bun run test`, `bun run e2e`) · `make test` (lógica: parser, pontuação, modos, rodízio, prêmios, calibração, pitch, relógio, API, áudio, catálogo, anti-IA) · `make e2e` (Playwright + Chrome com mic falso tocando senoide, saída de áudio falsa e trilhas sem voz prontas em `tests/fixtures/stems`; a separação real com o modelo não roda no e2e). CI (`.github/workflows/ci.yml`) roda setup, lint, testes, build e o servidor em macOS e Windows; o gerador e o yt-dlp falsos (`.ts`) rodam nos dois; só o autoteste do `lyrics_align.py` (`python3`) é pulado no Windows.

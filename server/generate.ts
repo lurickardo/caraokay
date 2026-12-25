@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { audioSeconds, eachLine, fetchOriginal } from './audio';
 import { findLyrics, type LyricsSource, pastedLyrics } from './lyrics';
 import { checkFit, decodeTxt, readySong, relineByLyrics } from './songfile';
+import { command } from './tools';
 import { ensureUltraSinger, type SetupStage, venvPython } from './ultrasinger';
 
 // Karaokê de qualquer vídeo do YouTube com o UltraSinger (github.com/rakuri255/UltraSinger):
@@ -147,12 +148,15 @@ export async function generateSong(
       ...process.env,
       // Downloader "xet" do Hugging Face travou num modelo de 1 GB; HTTP comum retoma.
       HF_HUB_DISABLE_XET: '1',
+      // Windows: com a saída num pipe o Python usa cp1252 e um print com título em japonês, russo ou
+      // "✓" derruba a geração (UnicodeEncodeError); acento chegava trocado aqui.
+      PYTHONUTF8: '1',
       CARAOKAY_REPORT: reportFile,
       CARAOKAY_MODE: mode,
       CARAOKAY_CACHE: cache,
     };
     if (lyrics) env.CARAOKAY_LYRICS = lyricsFile;
-    const proc = Bun.spawn(bin ? [bin, ...args] : [python, WRAPPER, ...args], {
+    const proc = Bun.spawn(bin ? [...command(bin), ...args] : [python, WRAPPER, ...args], {
       cwd: bin ? undefined : join(toolDir, 'src'),
       env,
       stdin: 'ignore',

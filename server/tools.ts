@@ -11,6 +11,8 @@ export const MAC = process.platform === 'darwin';
 export const ARM = process.arch === 'arm64';
 export const exe = (name: string) => (WIN ? `${name}.exe` : name);
 export const local = (name: string) => join(BIN, exe(name));
+/** Comando de um executável; script .ts (falsos dos testes) roda no Bun: Windows ignora o shebang. */
+export const command = (bin: string) => (bin.endsWith('.ts') ? [process.execPath, bin] : [bin]);
 
 /** Progresso medido: bytes recebidos e total (0 quando o servidor não manda Content-Length). */
 export type OnBytes = (got: number, total: number) => void;

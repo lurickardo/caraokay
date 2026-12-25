@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ARM, extract, installBins, local, MAC, ROOT, WIN } from './tools';
+import { ARM, command, extract, installBins, local, MAC, ROOT, WIN } from './tools';
 
 // Instala o UltraSinger sem git, sem Python e sem admin: o código vem por ZIP e o `uv` (um executável)
 // baixa o próprio Python 3.12 e as bibliotecas. Mesmo passo a passo de install/CPU/*_cpu.* dele, sem o
@@ -78,7 +78,7 @@ async function install(dir: string, onStage: (stage: SetupStage, p?: number) => 
   }
   onStage('setup-deps');
   const extra = WIN ? 'windows' : MAC ? 'macos' : 'linux';
-  const proc = Bun.spawn([uv, 'sync', '--extra', extra, '--python', '3.12'], {
+  const proc = Bun.spawn([...command(uv), 'sync', '--extra', extra, '--python', '3.12'], {
     cwd: dir,
     env: { ...process.env, UV_LINK_MODE: 'copy' },
     stdin: 'ignore',

@@ -19,6 +19,7 @@ import difflib
 import json
 import os
 import re
+import socket
 import statistics
 import sys
 import unicodedata
@@ -179,7 +180,44 @@ def make_transcriber(orig):
     return transcribe
 
 
+def retrying(fn, tries=3):
+    """Repete `fn` se a rede falhar (URLError e timeout são OSError); a última falha sobe."""
+
+    def run(*args, **kwargs):
+        for left in reversed(range(tries)):
+            try:
+                return fn(*args, **kwargs)
+            except OSError as e:
+                if not left:
+                    raise
+                print(f"[caraOkay] download interrompido ({e}); tentando de novo", flush=True)
+
+    return run
+
+
+def patch_downloads():
+    """Modelos do Demucs e do alinhador vêm por torch.hub, que chama urlopen sem timeout: conexão que
+    morre no meio pendurava a geração até o limite de 20 min. 60 s sem receber nada = tenta de novo."""
+    import torch.hub
+
+    socket.setdefaulttimeout(float(os.environ.get("CARAOKAY_NET_TIMEOUT", "60")))
+    torch.hub.download_url_to_file = retrying(torch.hub.download_url_to_file)
+
+
 def selftest():
+    calls = []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise TimeoutError("parou")
+        return "baixou"
+
+    sys.stdout, out = open(os.devnull, "w"), sys.stdout  # o teste espera só "ok" na saída
+    try:
+        assert retrying(flaky)() == "baixou" and len(calls) == 3
+    finally:
+        sys.stdout = out
     assert norm("Você,") == "voce" and norm("¡Olé!") == "ole"
     lines = [{"text": "quando eu digo que deixei", "t": 10.0},
              {"text": "de te amar", "t": 14.0},
@@ -209,6 +247,7 @@ if __name__ == "__main__":
         selftest()
         sys.exit(0)
     sys.path.insert(0, os.getcwd())
+    patch_downloads()
     import UltraSinger as us
 
     if os.environ.get("CARAOKAY_CACHE"):

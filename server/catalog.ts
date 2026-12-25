@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseSong } from '../src/lib/ultrastar';
 
-// Catálogo completo do AllKaraoke (~7,7 mil músicas UltraStar com vídeo do YouTube).
+// Catálogo do AllKaraoke (UltraStar com vídeo do YouTube). Eram ~7,7 mil; em 12/2026 o índice público
+// foi reduzido para 22 pelo projeto de origem, e a busca passou a depender do USDB.
 // Único catálogo público sem login que traz notas de pitch + id de vídeo. O índice
 // (um JSON) fica em cache em disco por 24 h; os .txt são baixados só quando escolhidos.
 // Dados comunitários sem licença declarada: uso pessoal.

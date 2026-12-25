@@ -6,6 +6,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// Sem UTF-8 o Python do Windows cai no primeiro print fora do cp1252: aqui também.
+if (process.env.PYTHONUTF8 !== '1') {
+  console.error("UnicodeEncodeError: 'charmap' codec can't encode character");
+  process.exit(1);
+}
 const out = process.argv[process.argv.indexOf('-o') + 1] ?? '.';
 const say = (s: string) => process.stdout.write(`\x1b[32m[UltraSinger]\x1b[0m ${s}\n`);
 say('Downloading Video with Audio');

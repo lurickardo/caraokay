@@ -177,8 +177,9 @@ function StemGate({ songId, song, onReady }: { songId: string; song: Song; onRea
         </h1>
       </div>
       <p className="max-w-2xl text-lg text-muted">
-        Antes de cantar, tiramos a voz original da música. Leva perto de um minuto na primeira vez;
-        depois fica guardada no notebook.
+        Antes de cantar, tiramos a voz original da música. Só na primeira vez; depois fica guardada
+        no notebook. Com placa de vídeo dedicada leva perto de um minuto; em notebook simples pode
+        levar vários. Dá para deixar as próximas músicas na fila: elas são preparadas antes.
       </p>
       <JobStatus job={job ?? { stage: 'queued' }} onRetry={start} className="max-w-2xl" />
       <div>

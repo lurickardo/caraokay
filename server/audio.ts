@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { command } from './tools';
 
 // Trilha sem voz: o servidor só busca o áudio original (yt-dlp) e guarda o instrumental que o
 // navegador separou (ffmpeg → AAC). A separação em si roda no navegador (WebGPU).
@@ -100,7 +101,7 @@ export async function fetchOriginal(
   } else {
     await run(
       [
-        YTDLP,
+        ...command(YTDLP),
         '-q',
         '--progress',
         '--newline',
